@@ -1,0 +1,71 @@
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 180px;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1a237e;
+  }
+
+  input,
+  select {
+    font: inherit;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid #bdbdbd;
+    border-radius: 4px;
+    background: #fff;
+
+    &:focus {
+      outline: 2px solid #90caf9;
+      border-color: #1976d2;
+    }
+
+    &.ng-invalid.ng-touched {
+      border-color: #c62828;
+    }
+  }
+}
+
+.field-error {
+  font-size: 0.8rem;
+  color: #c62828;
+  max-width: 220px;
+}
+
+.search-button {
+  // Align with the inputs, below the labels.
+  margin-top: 1.55rem;
+  font: inherit;
+  font-weight: 500;
+  padding: 0.45rem 1.75rem;
+  color: #fff;
+  background-color: #1976d2;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover:not(:disabled) {
+    background-color: #1565c0;
+  }
+
+  &:disabled {
+    background-color: #90a4ae;
+    cursor: not-allowed;
+  }
+}

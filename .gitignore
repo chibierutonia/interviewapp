@@ -1,0 +1,35 @@
+# ============================================================
+# Root .gitignore – InterviewApp
+# ============================================================
+
+# Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code
+.vscode/
+
+# Node / Angular
+InterviewAppClient/node_modules/
+InterviewAppClient/dist/
+InterviewAppClient/.angular/
+InterviewAppClient/out-tsc/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Spring Boot
+*.log
+spring.log

@@ -1,0 +1,195 @@
+<div class="container">
+  <a routerLink="/" class="back-link">← Back to search</a>
+
+  @if (loading()) {
+    <p class="status">Loading your reservation…</p>
+  } @else if (loadError()) {
+    <h1>Booking</h1>
+    <p class="status error">{{ loadError() }}</p>
+  } @else if (rental(); as rental) {
+    <h1>
+      @if (rental.isBooked) { Booking confirmed }
+      @else if (rental.isCancelled) { {{ rental.customer ? 'Booking cancelled' : 'Reservation cancelled' }} }
+      @else { Complete your booking }
+    </h1>
+
+    <!-- Rental summary -->
+    <section class="card summary">
+      <img class="car-photo summary-photo" [src]="rental.car.imageUrl"
+           [alt]="rental.car.typeLabel + ' ' + rental.car.licensePlate" width="960" height="640">
+      <div class="summary-details">
+        <div class="summary-title">
+          <span class="type-badge" [class]="'type-' + rental.car.type.toLowerCase()">{{ rental.car.typeLabel }}</span>
+          <span class="plate">{{ rental.car.licensePlate }}</span>
+        </div>
+        <dl>
+          <dt>Pick-up</dt>
+          <dd>{{ rental.start | date: 'EEE d MMM y, HH:mm' }}</dd>
+          <dt>Return</dt>
+          <dd>{{ rental.end | date: 'EEE d MMM y, HH:mm' }}</dd>
+          <dt>Duration</dt>
+          <dd>{{ rental.days }} {{ rental.days === 1 ? 'day' : 'days' }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    @if (actionError()) {
+      <p class="status error">{{ actionError() }}</p>
+    }
+
+    @if (rental.isBooked || (rental.isCancelled && rental.customer)) {
+      <!-- Confirmation, or a cancelled booking -->
+      <section class="card confirmation">
+        @if (rental.isBooked) {
+          <p class="success">Your booking <strong>#{{ rental.id }}</strong> is confirmed. Enjoy the ride!</p>
+        } @else {
+          <p class="cancelled">
+            Booking <strong>#{{ rental.id }}</strong> was cancelled on
+            {{ rental.cancelledAt | date: 'EEE d MMM y, HH:mm' }}. The car is available to others again.
+          </p>
+        }
+        <dl>
+          <dt>Name</dt>
+          <dd>{{ rental.customer?.name }}</dd>
+          <dt>Phone</dt>
+          <dd>{{ rental.customer?.phone }}</dd>
+          <dt>Email</dt>
+          <dd>{{ rental.customer?.email }}</dd>
+          <dt>Payment</dt>
+          <dd>{{ rental.paymentType ? paymentTypeLabels[rental.paymentType] : '' }}</dd>
+          <dt>Extras</dt>
+          <dd>
+            @for (extra of rental.extras; track extra; let last = $last) {
+              {{ extraFeatureLabels[extra] }}{{ last ? '' : ', ' }}
+            } @empty {
+              None
+            }
+          </dd>
+        </dl>
+
+        @if (confirmingCancel()) {
+          <div class="confirm-cancel" role="alertdialog" aria-labelledby="confirm-cancel-text">
+            <p id="confirm-cancel-text">
+              Cancel booking #{{ rental.id }}? The car will be released and this cannot be undone.
+            </p>
+            <div class="actions">
+              <button type="button" class="button danger" (click)="onConfirmCancelBooking()" [disabled]="cancelling()">
+                {{ cancelling() ? 'Cancelling…' : 'Yes, cancel booking' }}
+              </button>
+              <button type="button" class="button secondary" (click)="onKeepBooking()" [disabled]="cancelling()">
+                Keep booking
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="actions">
+            <a routerLink="/" class="button primary">Search for another car</a>
+            @if (canCancelBooking()) {
+              <button type="button" class="button secondary" (click)="onRequestCancelBooking()">Cancel booking</button>
+            }
+          </div>
+          @if (rental.isBooked) {
+            <p class="note">
+              @if (canCancelBooking()) {
+                You can cancel free of charge until pick-up.
+              } @else {
+                The rental has started, so it can no longer be cancelled.
+              }
+            </p>
+          }
+        }
+      </section>
+    } @else if (rental.isCancelled) {
+      <!-- Reservation released before booking (e.g. opened again after cancelling) -->
+      <section class="card">
+        <p class="cancelled">This reservation was cancelled, so the car has been released.</p>
+        <a routerLink="/" class="button primary">Search again</a>
+      </section>
+    } @else if (expired()) {
+      <!-- Hold ran out -->
+      <section class="card">
+        <p class="status error">Your 10-minute reservation has expired, so the car has been released.</p>
+        <a routerLink="/" class="button primary">Search again</a>
+      </section>
+    } @else {
+      <!-- Booking form -->
+      <p class="hold" [class.urgent]="holdRemainingMs() < 60000">
+        We're holding this car for you for <strong>{{ countdown() }}</strong>.
+      </p>
+
+      <form class="card booking-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <fieldset>
+          <legend>Your details</legend>
+
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" type="text" formControlName="name" autocomplete="name">
+            @if (showError(form.controls.name)) {
+              <span class="field-error">
+                @if (form.controls.name.hasError('maxlength')) { Name is too long. } @else { Please enter your name. }
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="phone">Phone</label>
+            <input id="phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="+48 123 456 789">
+            @if (showError(form.controls.phone)) {
+              <span class="field-error">
+                @if (form.controls.phone.hasError('required')) { Please enter your phone number. }
+                @else { Please enter a valid phone number. }
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" formControlName="email" autocomplete="email">
+            @if (showError(form.controls.email)) {
+              <span class="field-error">
+                @if (form.controls.email.hasError('required')) { Please enter your email address. }
+                @else { Please enter a valid email address. }
+              </span>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Payment</legend>
+          <div class="choices">
+            @for (type of paymentTypes; track type) {
+              <label class="choice">
+                <input type="radio" formControlName="paymentType" [value]="type">
+                {{ paymentTypeLabels[type] }}
+              </label>
+            }
+          </div>
+          @if (showError(form.controls.paymentType)) {
+            <span class="field-error">Please choose a payment type.</span>
+          }
+        </fieldset>
+
+        <fieldset formGroupName="extras">
+          <legend>Extras <span class="optional">(optional)</span></legend>
+          <div class="choices">
+            @for (feature of extraFeatures; track feature) {
+              <label class="choice">
+                <input type="checkbox" [formControlName]="feature">
+                {{ extraFeatureLabels[feature] }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" class="button primary" [disabled]="submitting() || cancelling()">
+            {{ submitting() ? 'Booking…' : 'Confirm booking' }}
+          </button>
+          <button type="button" class="button secondary" (click)="onCancelReservation()" [disabled]="submitting() || cancelling()">
+            {{ cancelling() ? 'Releasing…' : 'Cancel reservation' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>

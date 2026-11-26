@@ -1,0 +1,41 @@
+<form class="search-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+  <div class="field">
+    <label for="startDateTime">Pick-up date &amp; time</label>
+    <input id="startDateTime" type="datetime-local" formControlName="startDateTime" [min]="minStartDateTime">
+    @let start = form.controls.startDateTime;
+    @if (start.invalid && start.touched) {
+      <span class="field-error">
+        @if (start.hasError('required')) {
+          Please choose a date and time.
+        } @else if (start.hasError('inPast')) {
+          The pick-up time cannot be in the past.
+        } @else {
+          Please enter a valid date and time.
+        }
+      </span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="durationDays">Duration</label>
+    <select id="durationDays" formControlName="durationDays">
+      @for (days of durationOptions; track days) {
+        <option [ngValue]="days">{{ days }} {{ days === 1 ? 'day' : 'days' }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="carType">Car type</label>
+    <select id="carType" formControlName="carType">
+      <option [ngValue]="null">Any</option>
+      @for (type of carTypes; track type) {
+        <option [ngValue]="type">{{ carTypeLabels[type] }}</option>
+      }
+    </select>
+  </div>
+
+  <button type="submit" class="search-button" [disabled]="searching()">
+    {{ searching() ? 'Searching…' : 'Search' }}
+  </button>
+</form>

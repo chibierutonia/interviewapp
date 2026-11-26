@@ -1,0 +1,30 @@
+@let period = criteria().period;
+<p class="summary">
+  {{ cars().length }} {{ cars().length === 1 ? 'car' : 'cars' }} ({{ typeFilterLabel() }}) available from
+  <strong>{{ period.start | date: 'EEE d MMM y, HH:mm' }}</strong> to
+  <strong>{{ period.end | date: 'EEE d MMM y, HH:mm' }}</strong>
+  ({{ period.days }} {{ period.days === 1 ? 'day' : 'days' }}).
+  @if (cars().length > 0) {
+    Choose a car to reserve it.
+  }
+</p>
+
+@if (cars().length === 0) {
+  <p class="status">No cars are available for this period. Try a different date, duration or car type.</p>
+} @else {
+  <ul class="car-list">
+    @for (car of cars(); track car.id) {
+      <li>
+        <button type="button" class="car-card" (click)="carSelected.emit(car)" [disabled]="reservingCarId() !== null">
+          <img class="car-photo" [src]="car.imageUrl" [alt]="car.typeLabel + ' ' + car.licensePlate"
+               width="960" height="640" loading="lazy">
+          <span class="card-body">
+            <span class="type-badge" [class]="'type-' + car.type.toLowerCase()">{{ car.typeLabel }}</span>
+            <span class="plate">{{ car.licensePlate }}</span>
+            <span class="action">{{ reservingCarId() === car.id ? 'Reserving…' : 'Reserve →' }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+}
