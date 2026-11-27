@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Service layer - RentalService.
@@ -137,6 +138,17 @@ public class RentalService {
     @Transactional(readOnly = true)
     public Rental getRental(Long rentalId) {
         return findRental(rentalId);
+    }
+
+    /**
+     * Lists current reservations (unexpired holds) and bookings that have not
+     * ended yet, soonest first. Cancelled rentals and expired holds are excluded.
+     *
+     * @return the active rentals
+     */
+    @Transactional(readOnly = true)
+    public List<Rental> getActiveRentals() {
+        return rentalRepository.findActiveNotEnded(LocalDateTime.now(clock));
     }
 
     /**

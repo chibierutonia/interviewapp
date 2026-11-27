@@ -16,3 +16,11 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+/**
+ * Whether the backend rejected the request with 409 Conflict, i.e. the rental's
+ * state changed meanwhile (car taken, hold expired, already booked or cancelled).
+ */
+export function isConflict(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 409;
+}

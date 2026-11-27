@@ -30,10 +30,10 @@ InterviewApp/
 │       │   ├── application.properties                ← H2 & server config
 │       │   └── schema.sql                            ← Database schema
 │       └── test/java/com/interviewapp/server/
-│           ├── model/RentalTest.java
+│           ├── model/RentalTest.java, RentalPeriodTest.java
 │           ├── dao/CarRepositoryTest.java
-│           ├── service/CarServiceTest.java, RentalServiceTest.java, RentalConcurrencyTest.java
-│           └── endpoint/CarControllerTest.java, RentalControllerTest.java
+│           ├── service/CarServiceTest.java, RentalServiceTest.java, RentalConcurrencyTest.java, FleetCapacityTest.java
+│           └── endpoint/CarControllerTest.java, RentalControllerTest.java, ApiErrorHandlingTest.java
 └── InterviewAppClient/              ← Frontend module
     ├── angular.json
     ├── package.json
@@ -48,11 +48,13 @@ InterviewApp/
             ├── app.routes.ts
             ├── models/                            ← Model layer (Car, Rental, RentalPeriod, BookingDetails, …)
             ├── services/                          ← Service layer (CarService, RentalService – backend API calls)
+            ├── testing/                           ← Shared fixtures for the *.spec.ts unit tests
             (public/images/cars/                   ← Stock photo per car type, CC0 – see CREDITS.md there)
             └── components/
                 ├── main-page/main-page.component.ts   ← Component layer (home – car search)
                 ├── car-search-form/                    ← Search form (date/time, duration, type)
                 ├── car-results/                        ← Available cars list with photos (click to reserve)
+                ├── rental-list/                        ← Reserved & booked cars on the main page (click to manage)
                 └── booking-page/                       ← /booking/:rentalId – book, view or cancel
 ```
 
@@ -91,6 +93,7 @@ Browse to **http://localhost:8080/h2-console**
 | GET    | `/api/cars`                                                | List the fleet with each car's current status        |
 | GET    | `/api/cars/{id}`                                           | Get a car with its current status                    |
 | GET    | `/api/cars/available?startDateTime=…&days=…[&type=…]`      | Cars free for the whole period (`type` omitted = any) |
+| GET    | `/api/rentals`                                             | Current reservations (unexpired) and bookings not yet ended, soonest first |
 | POST   | `/api/rentals` `{carId, startDateTime, days}`              | Reserve a car (10-minute hold); 409 if taken         |
 | GET    | `/api/rentals/{id}`                                        | Get a rental (incl. `holdSecondsRemaining`, `cancellable`) |
 | POST   | `/api/rentals/{id}/book` `{name, phone, email, paymentType, extras}` | Book a reservation; 409 if expired, booked or cancelled |
@@ -98,7 +101,8 @@ Browse to **http://localhost:8080/h2-console**
 
 `paymentType` is `SMILES` or `MONOPOLY_MONEY`; `extras` is a list of `WASH_AFTER_USE`, `CHRISTMAS_LIGHTS` (optional).
 
-`startDateTime` is a local date/time, e.g. `2026-12-01T10:00`; `days` is 1–30; `type` is `SEDAN`, `SUV` or `VAN`.
+`startDateTime` is a local date/time in the server's time zone, e.g. `2026-12-01T10:00`; `days` is 1–30 (a day = same time of day, N calendar days later; the end is exclusive); `type` is `SEDAN`, `SUV` or `VAN`.
+Invalid input (malformed JSON, bad dates/parameters, out-of-range values) returns `400` as an RFC 9457 problem; conflicts return `409`.
 
 ### Car rental model
 
@@ -132,3 +136,13 @@ The dev server starts on **http://localhost:4200**.
 cd InterviewAppServer
 mvn test
 ```
+
+## Running Frontend Tests
+
+```bash
+cd InterviewAppClient
+npx ng test --watch=false --browsers=ChromeHeadless
+```
+
+Karma needs a Chromium-based browser; if Chrome is not installed, point `CHROME_BIN` at Edge
+(e.g. `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`).

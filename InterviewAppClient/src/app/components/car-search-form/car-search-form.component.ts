@@ -1,4 +1,6 @@
-import { Component, OnInit, input, output } from '@angular/core';
+import { Component, OnInit, computed, input, output } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ALL_CAR_TYPES, CAR_TYPE_LABELS, CarType } from '../../models/car-type.model';
 import { CarSearchCriteria } from '../../models/car-search-criteria.model';
@@ -35,7 +37,7 @@ function nextFullHour(): Date {
 @Component({
   selector: 'app-car-search-form',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePipe],
   templateUrl: './car-search-form.component.html',
   styleUrl: './car-search-form.component.scss'
 })
@@ -68,6 +70,21 @@ export class CarSearchFormComponent implements OnInit {
       validators: [Validators.required, Validators.min(RentalPeriod.MIN_DAYS), Validators.max(RentalPeriod.MAX_DAYS)]
     }),
     carType: new FormControl<CarType | null>(null)
+  });
+
+  private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  /** The return date/time implied by the current pick-up time and duration, or null while the pick-up time is invalid. */
+  readonly returnDateTime = computed<Date | null>(() => {
+    const { startDateTime, durationDays } = this.formValue();
+    if (!startDateTime || durationDays === undefined) {
+      return null;
+    }
+    const start = RentalPeriod.parseLocalDateTime(startDateTime);
+    if (Number.isNaN(start.getTime())) {
+      return null;
+    }
+    return new RentalPeriod(start, durationDays).end;
   });
 
   ngOnInit(): void {

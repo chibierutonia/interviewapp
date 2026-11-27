@@ -11,6 +11,7 @@ import { RentalPeriod } from '../models/rental-period.model';
  *
  * Handles HTTP communication with the backend /api/rentals endpoints.
  *
+ *  - getActive()           →  GET    /api/rentals
  *  - reserve(car, period)  →  POST   /api/rentals
  *  - getById(id)           →  GET    /api/rentals/{id}
  *  - book(id, details)     →  POST   /api/rentals/{id}/book
@@ -37,6 +38,16 @@ export class RentalService {
       days: period.days
     };
     return this.http.post<RentalDto>(this.apiUrl, body).pipe(map(dto => Rental.fromDto(dto)));
+  }
+
+  /** Lists current reservations and bookings that have not ended yet, soonest first. */
+  getActive(): Observable<Rental[]> {
+    return this.http.get<RentalDto[]>(this.apiUrl).pipe(
+      map(dtos => {
+        const receivedAt = new Date();
+        return dtos.map(dto => Rental.fromDto(dto, receivedAt));
+      })
+    );
   }
 
   /** Retrieves a reservation or booking. */

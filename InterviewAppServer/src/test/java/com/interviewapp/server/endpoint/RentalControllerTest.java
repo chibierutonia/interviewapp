@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -215,6 +216,35 @@ class RentalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cancellable").value(true))
                 .andExpect(jsonPath("$.cancelledAt").isEmpty());
+    }
+
+    @Test
+    @DisplayName("GET /api/rentals should list active reservations and bookings in service order")
+    void givenActiveRentals_whenList_thenReturn200WithRentals() throws Exception {
+        Rental booked = reservation();
+        booked.book(NOW, TestData.BOOKING);
+        Rental reserved = Rental.reserve(car, new RentalPeriod(PERIOD.start().plusDays(5), 1), NOW);
+        ReflectionTestUtils.setField(reserved, "id", 43L);
+        when(rentalService.getActiveRentals()).thenReturn(List.of(booked, reserved));
+
+        mockMvc.perform(get("/api/rentals"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(42))
+                .andExpect(jsonPath("$[0].status").value("BOOKED"))
+                .andExpect(jsonPath("$[1].id").value(43))
+                .andExpect(jsonPath("$[1].status").value("RESERVED"))
+                .andExpect(jsonPath("$[1].holdSecondsRemaining").value(600));
+    }
+
+    @Test
+    @DisplayName("GET /api/rentals should return an empty list when nothing is reserved or booked")
+    void givenNoRentals_whenList_thenReturnEmptyArray() throws Exception {
+        when(rentalService.getActiveRentals()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/rentals"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test

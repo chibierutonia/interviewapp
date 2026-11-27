@@ -33,3 +33,7 @@ Thumbs.db
 # Spring Boot
 *.log
 spring.log
+
+# Claude Code (personal)
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,5 +1,6 @@
 package com.interviewapp.server.model;
 
+import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -18,6 +19,11 @@ public record RentalPeriod(LocalDateTime start, int days) {
         if (days < MIN_DAYS || days > MAX_DAYS) {
             throw new IllegalArgumentException(
                     "Rental duration must be between " + MIN_DAYS + " and " + MAX_DAYS + " days, was " + days + ".");
+        }
+        try {
+            start.plusDays(days);
+        } catch (DateTimeException e) {
+            throw new IllegalArgumentException("Rental start " + start + " is out of range.", e);
         }
     }
 

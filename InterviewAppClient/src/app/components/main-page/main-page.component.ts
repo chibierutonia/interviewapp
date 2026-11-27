@@ -1,16 +1,17 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { Car } from '../../models/car.model';
 import { CarSearchCriteria } from '../../models/car-search-criteria.model';
-import { apiErrorMessage } from '../../services/api-error';
+import { apiErrorMessage, isConflict } from '../../services/api-error';
 import { CarSearchStateService } from '../../services/car-search-state.service';
 import { CarService } from '../../services/car.service';
 import { RentalService } from '../../services/rental.service';
 import { CarSearchFormComponent } from '../car-search-form/car-search-form.component';
 import { CarResultsComponent } from '../car-results/car-results.component';
+import { RentalListComponent } from '../rental-list/rental-list.component';
+import { Rental } from '../../models/rental.model';
 
 /**
  * Component layer – MainPageComponent.
@@ -18,11 +19,13 @@ import { CarResultsComponent } from '../car-results/car-results.component';
  * The main (home) page of the Car Rental app: lets the user search for cars
  * that are available for a given rental period and (optional) car type.
  * Clicking a car reserves it for 10 minutes and opens the booking page.
+ * Below, current reservations and bookings link to their booking pages,
+ * where they can be completed or cancelled.
  */
 @Component({
   selector: 'app-main-page',
   standalone: true,
-  imports: [CarSearchFormComponent, CarResultsComponent],
+  imports: [CarSearchFormComponent, CarResultsComponent, RentalListComponent],
   template: `
     <div class="container">
       <h1>Car Rental</h1>
@@ -31,18 +34,29 @@ import { CarResultsComponent } from '../car-results/car-results.component';
       <app-car-search-form [searching]="loading()" [initialCriteria]="searchState.lastCriteria()"
                            (search)="onSearch($event)" />
 
-      <section class="results-section">
+      <section class="results-section" aria-live="polite" [attr.aria-busy]="loading()">
         @if (loading()) {
           <p class="status">Searching for available cars…</p>
         } @else if (error()) {
-          <p class="status error">{{ error() }}</p>
+          <p class="status error" role="alert">{{ error() }}</p>
         } @else if (searchedCriteria(); as criteria) {
           <h2>Available cars</h2>
           @if (reserveError()) {
-            <p class="status error">{{ reserveError() }}</p>
+            <p class="status error" role="alert">{{ reserveError() }}</p>
           }
           <app-car-results [criteria]="criteria" [cars]="cars()" [reservingCarId]="reservingCarId()"
                            (carSelected)="onCarSelected($event)" />
+        }
+      </section>
+
+      <section class="rentals-section" aria-labelledby="rentals-heading" [attr.aria-busy]="rentalsLoading()">
+        <h2 id="rentals-heading">Reserved &amp; booked cars</h2>
+        @if (rentalsLoading()) {
+          <p class="status">Loading reservations and bookings…</p>
+        } @else if (rentalsError()) {
+          <p class="status error" role="alert">{{ rentalsError() }}</p>
+        } @else {
+          <app-rental-list [rentals]="rentals()" />
         }
       </section>
     </div>
@@ -53,7 +67,8 @@ import { CarResultsComponent } from '../car-results/car-results.component';
       margin-bottom: 1.5rem;
     }
 
-    .results-section {
+    .results-section,
+    .rentals-section {
       margin-top: 2rem;
 
       h2 {
@@ -78,6 +93,7 @@ export class MainPageComponent implements OnInit {
   private readonly carService = inject(CarService);
   private readonly rentalService = inject(RentalService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly searchState = inject(CarSearchStateService);
 
   /** Search requests; switchMap cancels a still-running search when a new one starts. */
@@ -89,6 +105,10 @@ export class MainPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly reservingCarId = signal<number | null>(null);
   readonly reserveError = signal<string | null>(null);
+
+  readonly rentals = signal<Rental[]>([]);
+  readonly rentalsLoading = signal(true);
+  readonly rentalsError = signal<string | null>(null);
 
   constructor() {
     this.searches.pipe(
@@ -113,12 +133,31 @@ export class MainPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadRentals();
+
     // Returning to the page (e.g. from the booking page): repeat the last search
     // so the results reflect current availability.
     const last = this.searchState.lastCriteria();
     if (last !== null && last.period.start > new Date()) {
       this.onSearch(last);
     }
+  }
+
+  /** Loads the current reservations and bookings (reloaded each time the page opens). */
+  private loadRentals(): void {
+    this.rentalsLoading.set(true);
+    this.rentalsError.set(null);
+    this.rentalService.getActive().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: rentals => {
+        this.rentals.set(rentals);
+        this.rentalsLoading.set(false);
+      },
+      error: err => {
+        console.error('Error loading rentals:', err);
+        this.rentalsError.set(apiErrorMessage(err, 'Could not load reservations and bookings.'));
+        this.rentalsLoading.set(false);
+      }
+    });
   }
 
   onSearch(criteria: CarSearchCriteria): void {
@@ -137,12 +176,13 @@ export class MainPageComponent implements OnInit {
 
     this.rentalService.reserve(car, criteria.period).subscribe({
       next: rental => {
-        this.reservingCarId.set(null);
+        // Keep reservingCarId set: the cards stay disabled until navigation replaces
+        // this page, so a second click cannot try to reserve the car again.
         this.router.navigate(['/booking', rental.id]);
       },
       error: err => {
         this.reservingCarId.set(null);
-        if (err instanceof HttpErrorResponse && err.status === 409) {
+        if (isConflict(err)) {
           // Someone else got there first – refresh the list.
           this.searches.next(criteria);
           this.reserveError.set(`Sorry, ${car.licensePlate} was just taken by another customer. The list has been refreshed.`);

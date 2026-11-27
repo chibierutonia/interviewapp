@@ -19,6 +19,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -220,5 +221,15 @@ class RentalServiceTest {
         givenRentalWithId7(cancelled);
 
         assertThatThrownBy(() -> rentalService.cancel(7L)).isInstanceOf(InvalidRentalStateException.class);
+    }
+
+    @Test
+    @DisplayName("getActiveRentals() should query active, unfinished rentals as of the clock's now")
+    void givenActiveRentals_whenListing_thenRepositoryQueriedWithNow() {
+        Rental reservation = Rental.reserve(car, PERIOD, NOW);
+        when(rentalRepository.findActiveNotEnded(NOW)).thenReturn(List.of(reservation));
+
+        assertThat(rentalService.getActiveRentals()).containsExactly(reservation);
+        verifyNoInteractions(carRepository);
     }
 }

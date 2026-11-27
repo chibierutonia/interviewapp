@@ -1,0 +1,35 @@
+@if (rentals().length === 0) {
+  <p class="status">No cars are reserved or booked right now.</p>
+} @else {
+  <ul class="rental-list">
+    @for (rental of rentals(); track rental.id) {
+      <li>
+        <a class="rental-card" [routerLink]="['/booking', rental.id]"
+           [attr.aria-label]="(rental.isBooked ? 'Booking' : 'Reservation') + ' #' + rental.id + ', ' + rental.car.typeLabel + ' ' + rental.car.licensePlate">
+          <img class="car-photo thumb" [src]="rental.car.imageUrl" alt="" width="960" height="640" loading="lazy">
+          <span class="info">
+            <span class="title">
+              <span class="type-badge" [class]="'type-' + rental.car.type.toLowerCase()">{{ rental.car.typeLabel }}</span>
+              <span class="plate">{{ rental.car.licensePlate }}</span>
+              <span class="status-pill" [class.booked]="rental.isBooked">
+                {{ rental.isBooked ? 'Booked' : 'Reserved' }}
+              </span>
+            </span>
+            <span class="period">
+              {{ rental.start | date: 'EEE d MMM, HH:mm' }} → {{ rental.end | date: 'EEE d MMM, HH:mm' }}
+              ({{ rental.days }} {{ rental.days === 1 ? 'day' : 'days' }})
+            </span>
+            <span class="detail">
+              @if (rental.isBooked) {
+                #{{ rental.id }} · {{ rental.customer?.name }}
+              } @else {
+                #{{ rental.id }} · held until {{ rental.holdExpiresAt | date: 'HH:mm' }}
+              }
+            </span>
+          </span>
+          <span class="action">{{ rental.isBooked ? 'Manage →' : 'Complete →' }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+}

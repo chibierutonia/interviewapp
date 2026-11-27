@@ -1,0 +1,99 @@
+.status {
+  color: #666;
+  font-style: italic;
+}
+
+.rental-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.rental-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  overflow: hidden;   // clip the photo to the rounded corners
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: none;
+    border-color: #1976d2;
+    box-shadow: 0 2px 8px rgba(25, 118, 210, 0.25);
+  }
+}
+
+.thumb {
+  flex: 0 0 120px;
+  width: 120px;
+  align-self: stretch;
+  aspect-ratio: auto;   // fill the row height instead of a fixed 3:2 frame
+  min-height: 80px;
+}
+
+.info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.plate {
+  font-family: Consolas, 'Courier New', monospace;
+  font-weight: 600;
+  color: #263238;
+}
+
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  color: #e65100;
+  background: #fff3e0;
+
+  &.booked {
+    color: #2e7d32;
+    background: #e8f5e9;
+  }
+}
+
+.period {
+  color: #333;
+}
+
+.detail {
+  font-size: 0.85rem;
+  color: #666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action {
+  padding-right: 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1976d2;
+  white-space: nowrap;
+
+  @media (max-width: 480px) {
+    display: none;
+  }
+}

@@ -1,10 +1,12 @@
 <form class="search-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
   <div class="field">
     <label for="startDateTime">Pick-up date &amp; time</label>
-    <input id="startDateTime" type="datetime-local" formControlName="startDateTime" [min]="minStartDateTime">
     @let start = form.controls.startDateTime;
+    <input id="startDateTime" type="datetime-local" formControlName="startDateTime" [min]="minStartDateTime" required
+           [attr.aria-invalid]="start.invalid && start.touched"
+           [attr.aria-describedby]="start.invalid && start.touched ? 'startDateTime-error' : null">
     @if (start.invalid && start.touched) {
-      <span class="field-error">
+      <span class="field-error" id="startDateTime-error">
         @if (start.hasError('required')) {
           Please choose a date and time.
         } @else if (start.hasError('inPast')) {
@@ -23,6 +25,9 @@
         <option [ngValue]="days">{{ days }} {{ days === 1 ? 'day' : 'days' }}</option>
       }
     </select>
+    @if (returnDateTime(); as returnAt) {
+      <span class="field-hint">Return: {{ returnAt | date: 'EEE d MMM y, HH:mm' }}</span>
+    }
   </div>
 
   <div class="field">

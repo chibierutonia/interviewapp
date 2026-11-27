@@ -12,11 +12,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Endpoint (Controller) layer - RentalController.
  *
  * <ul>
+ *   <li>GET    /api/rentals            – Current reservations and bookings that have not ended</li>
  *   <li>POST   /api/rentals            – Reserve a car (10-minute hold)</li>
  *   <li>GET    /api/rentals/{id}       – Retrieve a rental</li>
  *   <li>POST   /api/rentals/{id}/book    – Book a reservation with customer details</li>
@@ -34,6 +36,19 @@ public class RentalController {
     public RentalController(RentalService rentalService, Clock clock) {
         this.rentalService = rentalService;
         this.clock = clock;
+    }
+
+    /**
+     * Lists current reservations and bookings that have not ended yet, soonest first.
+     *
+     * @return 200 OK with the active rentals (possibly empty)
+     */
+    @GetMapping
+    public List<RentalResponse> getActiveRentals() {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return rentalService.getActiveRentals().stream()
+                .map(rental -> RentalResponse.of(rental, now))
+                .toList();
     }
 
     /**

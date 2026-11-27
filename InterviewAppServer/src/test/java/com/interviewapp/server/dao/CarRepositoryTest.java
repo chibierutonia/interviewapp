@@ -109,6 +109,29 @@ class CarRepositoryTest {
     }
 
     @Test
+    @DisplayName("findActiveNotEnded() should list unexpired reservations and unfinished bookings, soonest first")
+    void givenMixedRentals_whenListingActive_thenOnlyCurrentOnesReturned() {
+        // Arrange
+        Rental laterReservation = em.persist(Rental.reserve(suv, new RentalPeriod(DAY_1.plusDays(3), 1), NOW));
+        Rental inProgress = Rental.reserve(sedan, new RentalPeriod(NOW.minusDays(1), 2), NOW.minusDays(2));
+        inProgress.book(NOW.minusDays(2), TestData.BOOKING);
+        em.persist(inProgress);                                                                  // started, not ended
+        em.persist(Rental.reserve(suv, new RentalPeriod(DAY_1, 1), NOW.minusMinutes(11)));        // hold expired
+        Rental cancelled = Rental.reserve(sedan, new RentalPeriod(DAY_1, 1), NOW);
+        cancelled.cancel(NOW);
+        em.persist(cancelled);                                                                   // cancelled
+        Rental finished = Rental.reserve(sedan, new RentalPeriod(NOW.minusDays(3), 1), NOW.minusDays(4));
+        finished.book(NOW.minusDays(4), TestData.BOOKING);
+        em.persist(finished);                                                                    // already ended
+
+        // Act
+        List<Rental> result = rentalRepository.findActiveNotEnded(NOW);
+
+        // Assert
+        assertThat(result).containsExactly(inProgress, laterReservation);
+    }
+
+    @Test
     @DisplayName("deleteReservationsExpiredBefore() should delete only expired reservations")
     void givenMixedRentals_whenCleaningUp_thenOnlyExpiredReservationsDeleted() {
         // Arrange

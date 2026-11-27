@@ -10,10 +10,12 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <nav>
+    <nav aria-label="Main">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
     </nav>
-    <router-outlet />
+    <main>
+      <router-outlet />
+    </main>
   `,
   styles: []
 })

@@ -7,7 +7,7 @@ import { Customer } from '../../models/customer.model';
 import { ALL_EXTRA_FEATURES, EXTRA_FEATURE_LABELS, ExtraFeature } from '../../models/extra-feature.model';
 import { ALL_PAYMENT_TYPES, PAYMENT_TYPE_LABELS, PaymentType } from '../../models/payment-type.model';
 import { Rental } from '../../models/rental.model';
-import { apiErrorMessage } from '../../services/api-error';
+import { apiErrorMessage, isConflict } from '../../services/api-error';
 import { RentalService } from '../../services/rental.service';
 
 /** Rejects values that are empty or only whitespace. */
@@ -75,6 +75,8 @@ export class BookingPageComponent implements OnInit {
   readonly paymentTypeLabels = PAYMENT_TYPE_LABELS;
   readonly extraFeatures = ALL_EXTRA_FEATURES;
   readonly extraFeatureLabels = EXTRA_FEATURE_LABELS;
+  readonly nameMaxLength = Customer.NAME_MAX_LENGTH;
+  readonly emailMaxLength = Customer.EMAIL_MAX_LENGTH;
 
   readonly form = new FormGroup({
     name: new FormControl('', {
@@ -118,8 +120,12 @@ export class BookingPageComponent implements OnInit {
     }
 
     const { name, phone, email, paymentType, extras } = this.form.getRawValue();
+    if (paymentType === null) {   // unreachable while the form is valid; narrows the type
+      this.form.controls.paymentType.markAsTouched();
+      return;
+    }
     const chosenExtras = this.extraFeatures.filter(feature => extras[feature]);
-    const details = new BookingDetails(new Customer(name, phone, email), paymentType!, chosenExtras);
+    const details = new BookingDetails(new Customer(name, phone, email), paymentType, chosenExtras);
 
     this.submitting.set(true);
     this.actionError.set(null);
@@ -131,8 +137,11 @@ export class BookingPageComponent implements OnInit {
       error: err => {
         this.submitting.set(false);
         this.actionError.set(apiErrorMessage(err, 'Booking failed. Please try again.'));
-        // The reservation may have expired or been booked meanwhile – show its current state.
-        this.loadRental();
+        // 409: the reservation expired or was booked/cancelled meanwhile – show its current
+        // state. Any other failure (network, validation) keeps the form so the user can retry.
+        if (isConflict(err)) {
+          this.loadRental();
+        }
       }
     });
   }
@@ -174,8 +183,10 @@ export class BookingPageComponent implements OnInit {
         this.cancelling.set(false);
         this.confirmingCancel.set(false);
         this.actionError.set(apiErrorMessage(err, 'Cancelling failed. Please try again.'));
-        // E.g. the rental has started meanwhile – show its current state.
-        this.loadRental();
+        // 409 (already cancelled, or the rental has started meanwhile) – show its current state.
+        if (isConflict(err)) {
+          this.loadRental();
+        }
       }
     });
   }

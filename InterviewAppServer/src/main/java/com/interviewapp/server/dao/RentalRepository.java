@@ -55,6 +55,17 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     List<Rental> findActiveAt(@Param("at") LocalDateTime at);
 
     /**
+     * Active rentals that have not ended yet (upcoming or in progress), soonest first.
+     */
+    @Query("""
+            select r from Rental r
+            where r.endDateTime > :now
+              and (r.status = com.interviewapp.server.model.RentalStatus.BOOKED or r.reservedUntil > :now)
+            order by r.startDateTime, r.id
+            """)
+    List<Rental> findActiveNotEnded(@Param("now") LocalDateTime now);
+
+    /**
      * Deletes reservations whose hold expired at or before the given cut-off.
      *
      * @return the number of deleted reservations
