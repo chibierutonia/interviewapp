@@ -1,8 +1,3 @@
-.status {
-  color: #666;
-  font-style: italic;
-}
-
 .rental-list {
   list-style: none;
   display: flex;
@@ -55,8 +50,7 @@
 }
 
 .plate {
-  font-family: Consolas, 'Courier New', monospace;
-  font-weight: 600;
+  font-size: 1rem;
   color: #263238;
 }
 
@@ -65,7 +59,7 @@
   font-weight: 600;
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  color: #e65100;
+  color: #a63c00;
   background: #fff3e0;
 
   &.booked {

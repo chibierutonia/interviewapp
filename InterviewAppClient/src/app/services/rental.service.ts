@@ -5,6 +5,7 @@ import { BookingDetails } from '../models/booking-details.model';
 import { Car } from '../models/car.model';
 import { Rental, RentalDto } from '../models/rental.model';
 import { RentalPeriod } from '../models/rental-period.model';
+import { API_URL } from './api-config';
 
 /**
  * Service layer – RentalService.
@@ -23,7 +24,7 @@ import { RentalPeriod } from '../models/rental-period.model';
 export class RentalService {
 
   /** Base URL for the backend rental API */
-  private readonly apiUrl = 'http://localhost:8080/api/rentals';
+  private readonly apiUrl = `${API_URL}/rentals`;
 
   private readonly http = inject(HttpClient);
 

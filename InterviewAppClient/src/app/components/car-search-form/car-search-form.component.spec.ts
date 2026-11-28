@@ -57,6 +57,7 @@ describe('CarSearchFormComponent', () => {
     expect(element().textContent).toContain('The pick-up time cannot be in the past.');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe('startDateTime-error');
+    expect(document.activeElement).toBe(input);
   });
 
   it('does not emit and shows an error when the pick-up time is empty', () => {

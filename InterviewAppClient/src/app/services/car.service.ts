@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { Car, CarDto } from '../models/car.model';
 import { CarSearchCriteria } from '../models/car-search-criteria.model';
+import { API_URL } from './api-config';
 
 /**
  * Service layer – CarService.
@@ -17,7 +18,7 @@ import { CarSearchCriteria } from '../models/car-search-criteria.model';
 export class CarService {
 
   /** Base URL for the backend car API */
-  private readonly apiUrl = 'http://localhost:8080/api/cars';
+  private readonly apiUrl = `${API_URL}/cars`;
 
   private readonly http = inject(HttpClient);
 

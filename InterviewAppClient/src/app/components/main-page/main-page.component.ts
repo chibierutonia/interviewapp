@@ -55,6 +55,7 @@ import { Rental } from '../../models/rental.model';
           <p class="status">Loading reservations and bookings…</p>
         } @else if (rentalsError()) {
           <p class="status error" role="alert">{{ rentalsError() }}</p>
+          <button type="button" class="button secondary" (click)="loadRentals()">Try again</button>
         } @else {
           <app-rental-list [rentals]="rentals()" />
         }
@@ -75,16 +76,6 @@ import { Rental } from '../../models/rental.model';
         border-bottom: 2px solid #1a237e;
         padding-bottom: 0.5rem;
       }
-    }
-
-    .status {
-      color: #666;
-      font-style: italic;
-      margin-bottom: 1rem;
-    }
-
-    .status.error {
-      color: #c62828;
     }
   `]
 })
@@ -144,7 +135,7 @@ export class MainPageComponent implements OnInit {
   }
 
   /** Loads the current reservations and bookings (reloaded each time the page opens). */
-  private loadRentals(): void {
+  loadRentals(): void {
     this.rentalsLoading.set(true);
     this.rentalsError.set(null);
     this.rentalService.getActive().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

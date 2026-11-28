@@ -6,8 +6,11 @@
   } @else if (loadError()) {
     <h1>Booking</h1>
     <p class="status error" role="alert">{{ loadError() }}</p>
+    @if (validRentalId() !== null) {
+      <button type="button" class="button secondary" (click)="loadRental()">Try again</button>
+    }
   } @else if (rental(); as rental) {
-    <h1>
+    <h1 #heading tabindex="-1">
       @if (rental.isBooked) { Booking confirmed }
       @else if (rental.isCancelled) { {{ rental.customer ? 'Booking cancelled' : 'Reservation cancelled' }} }
       @else { Complete your booking }
@@ -16,7 +19,7 @@
     <!-- Rental summary -->
     <section class="card summary">
       <img class="car-photo summary-photo" [src]="rental.car.imageUrl"
-           [alt]="rental.car.typeLabel + ' ' + rental.car.licensePlate" width="960" height="640">
+           alt="" width="960" height="640">
       <div class="summary-details">
         <div class="summary-title">
           <span class="type-badge" [class]="'type-' + rental.car.type.toLowerCase()">{{ rental.car.typeLabel }}</span>
@@ -68,7 +71,7 @@
         </dl>
 
         @if (confirmingCancel()) {
-          <div class="confirm-cancel" role="alertdialog" aria-labelledby="confirm-cancel-text">
+          <div class="confirm-cancel" role="group" aria-labelledby="confirm-cancel-text">
             <p id="confirm-cancel-text">
               Cancel booking #{{ rental.id }}? The car will be released and this cannot be undone.
             </p>
@@ -76,7 +79,7 @@
               <button type="button" class="button danger" (click)="onConfirmCancelBooking()" [disabled]="cancelling()">
                 {{ cancelling() ? 'Cancelling…' : 'Yes, cancel booking' }}
               </button>
-              <button type="button" class="button secondary" (click)="onKeepBooking()" [disabled]="cancelling()">
+              <button #keepButton type="button" class="button secondary" (click)="onKeepBooking()" [disabled]="cancelling()">
                 Keep booking
               </button>
             </div>
@@ -85,7 +88,7 @@
           <div class="actions">
             <a routerLink="/" class="button primary">Search for another car</a>
             @if (canCancelBooking()) {
-              <button type="button" class="button secondary" (click)="onRequestCancelBooking()">Cancel booking</button>
+              <button #cancelButton type="button" class="button secondary" (click)="onRequestCancelBooking()">Cancel booking</button>
             }
           </div>
           @if (rental.isBooked) {
@@ -108,7 +111,7 @@
     } @else if (expired()) {
       <!-- Hold ran out -->
       <section class="card">
-        <p class="status error">Your 10-minute reservation has expired, so the car has been released.</p>
+        <p class="status error" role="alert">Your 10-minute reservation has expired, so the car has been released.</p>
         <a routerLink="/" class="button primary">Search again</a>
       </section>
     } @else {
@@ -168,7 +171,8 @@
           <div class="choices">
             @for (type of paymentTypes; track type) {
               <label class="choice">
-                <input type="radio" formControlName="paymentType" [value]="type">
+                <input type="radio" formControlName="paymentType" [value]="type"
+                       [attr.aria-invalid]="showError(form.controls.paymentType)">
                 {{ paymentTypeLabels[type] }}
               </label>
             }

@@ -4,8 +4,7 @@
   <ul class="rental-list">
     @for (rental of rentals(); track rental.id) {
       <li>
-        <a class="rental-card" [routerLink]="['/booking', rental.id]"
-           [attr.aria-label]="(rental.isBooked ? 'Booking' : 'Reservation') + ' #' + rental.id + ', ' + rental.car.typeLabel + ' ' + rental.car.licensePlate">
+        <a class="rental-card" [routerLink]="['/booking', rental.id]">
           <img class="car-photo thumb" [src]="rental.car.imageUrl" alt="" width="960" height="640" loading="lazy">
           <span class="info">
             <span class="title">

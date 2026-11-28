@@ -16,7 +16,7 @@
     @for (car of cars(); track car.id) {
       <li>
         <button type="button" class="car-card" (click)="carSelected.emit(car)" [disabled]="reservingCarId() !== null">
-          <img class="car-photo" [src]="car.imageUrl" [alt]="car.typeLabel + ' ' + car.licensePlate"
+          <img class="car-photo" [src]="car.imageUrl" alt=""
                width="960" height="640" loading="lazy">
           <span class="card-body">
             <span class="type-badge" [class]="'type-' + car.type.toLowerCase()">{{ car.typeLabel }}</span>

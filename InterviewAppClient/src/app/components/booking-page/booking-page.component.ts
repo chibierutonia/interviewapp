@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -49,6 +49,8 @@ export class BookingPageComponent implements OnInit {
 
   private readonly rentalService = inject(RentalService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly rental = signal<Rental | null>(null);
   readonly loading = signal(true);
@@ -58,6 +60,16 @@ export class BookingPageComponent implements OnInit {
   readonly actionError = signal<string | null>(null);
   /** The customer clicked "Cancel booking" and is being asked to confirm. */
   readonly confirmingCancel = signal(false);
+
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');
+  private readonly keepButton = viewChild<ElementRef<HTMLElement>>('keepButton');
+
+  /** The rental id from the route, or null when the link is malformed. */
+  readonly validRentalId = computed(() => {
+    const id = Number(this.rentalId());
+    return Number.isInteger(id) && id > 0 ? id : null;
+  });
 
   /** Ticks every second to drive the countdown. */
   private readonly now = signal(new Date());
@@ -116,6 +128,7 @@ export class BookingPageComponent implements OnInit {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.afterRender(() => this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
 
@@ -133,6 +146,7 @@ export class BookingPageComponent implements OnInit {
       next: booked => {
         this.rental.set(booked);
         this.submitting.set(false);
+        this.afterRender(() => this.heading()?.nativeElement.focus());
       },
       error: err => {
         this.submitting.set(false);
@@ -155,15 +169,20 @@ export class BookingPageComponent implements OnInit {
   onRequestCancelBooking(): void {
     this.actionError.set(null);
     this.confirmingCancel.set(true);
+    this.afterRender(() => this.keepButton()?.nativeElement.focus());
   }
 
   onKeepBooking(): void {
     this.confirmingCancel.set(false);
+    this.afterRender(() => this.cancelButton()?.nativeElement.focus());
   }
 
   /** Confirmed: cancels the booking and shows the cancellation on this page. */
   onConfirmCancelBooking(): void {
-    this.cancel(cancelled => this.rental.set(cancelled));
+    this.cancel(cancelled => {
+      this.rental.set(cancelled);
+      this.afterRender(() => this.heading()?.nativeElement.focus());
+    });
   }
 
   private cancel(onCancelled: (cancelled: Rental) => void): void {
@@ -191,13 +210,21 @@ export class BookingPageComponent implements OnInit {
     });
   }
 
-  private loadRental(): void {
-    const id = Number(this.rentalId());
-    if (!Number.isInteger(id) || id <= 0) {
+  /** Runs the action once the pending state change has been rendered (e.g. to move focus to new content). */
+  private afterRender(action: () => void): void {
+    afterNextRender(action, { injector: this.injector });
+  }
+
+  /** Loads (or reloads) the rental; also behind the "Try again" button. */
+  loadRental(): void {
+    const id = this.validRentalId();
+    if (id === null) {
       this.loading.set(false);
       this.loadError.set('This booking link is not valid.');
       return;
     }
+    this.loading.set(true);
+    this.loadError.set(null);
     this.rentalService.getById(id).subscribe({
       next: rental => {
         this.rental.set(rental);

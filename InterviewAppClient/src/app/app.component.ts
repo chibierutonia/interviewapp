@@ -16,9 +16,6 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     <main>
       <router-outlet />
     </main>
-  `,
-  styles: []
+  `
 })
-export class AppComponent {
-  title = 'InterviewAppClient';
-}
+export class AppComponent {}

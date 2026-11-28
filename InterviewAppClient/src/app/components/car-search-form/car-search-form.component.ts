@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, input, output } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -52,6 +52,9 @@ export class CarSearchFormComponent implements OnInit {
   /** Emitted with valid criteria when the form is submitted. */
   readonly search = output<CarSearchCriteria>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
   readonly carTypes = ALL_CAR_TYPES;
   readonly carTypeLabels = CAR_TYPE_LABELS;
   readonly durationOptions = Array.from(
@@ -103,6 +106,11 @@ export class CarSearchFormComponent implements OnInit {
     this.form.controls.startDateTime.updateValueAndValidity();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // Once the error message is rendered, move focus to the offending field.
+      afterNextRender(
+        () => this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+        { injector: this.injector }
+      );
       return;
     }
     const { startDateTime, durationDays, carType } = this.form.getRawValue();

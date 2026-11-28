@@ -11,47 +11,9 @@
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
   flex: 1 1 180px;
   min-width: 0;
   max-width: 260px;
-
-  label {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #1a237e;
-  }
-
-  input,
-  select {
-    font: inherit;
-    padding: 0.45rem 0.6rem;
-    border: 1px solid #bdbdbd;
-    border-radius: 4px;
-    background: #fff;
-
-    &:focus {
-      outline: 2px solid #90caf9;
-      border-color: #1976d2;
-    }
-
-    &.ng-invalid.ng-touched {
-      border-color: #c62828;
-    }
-  }
-}
-
-.field-hint {
-  font-size: 0.8rem;
-  color: #595959;
-}
-
-.field-error {
-  font-size: 0.8rem;
-  color: #c62828;
-  max-width: 100%;
 }
 
 .search-button {
@@ -72,7 +34,7 @@
   }
 
   &:disabled {
-    background-color: #90a4ae;
+    background-color: #546e7a;
     cursor: not-allowed;
   }
 }

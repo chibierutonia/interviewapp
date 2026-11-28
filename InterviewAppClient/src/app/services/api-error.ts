@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { API_BASE_URL } from './api-config';
 
 /**
  * Extracts a user-facing message from a backend error response.
@@ -7,7 +8,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) {
-      return 'Could not reach the server. Is the backend running on http://localhost:8080?';
+      return `Could not reach the server. Is the backend running on ${API_BASE_URL}?`;
     }
     const detail = (error.error as { detail?: unknown } | null)?.detail;
     if (typeof detail === 'string' && detail.length > 0) {

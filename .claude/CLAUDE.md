@@ -44,10 +44,6 @@ Domain rules – do not break these:
 - New backend behaviour needs tests in the matching `src/test` package; update `../README.md` when the API or structure changes.
 - Do not commit unless asked.
 
-## Gotchas
-- Windows: large multi-file writes with shell heredocs break on mixed quotes – use the dedicated file tools.
-- `.car-photo` images: a `height` attribute does not size them; CSS `aspect-ratio` + `height: auto` decides.
-
 ## Claude config
 - `rules` – path-scoped rules (backend, frontend)
 - `skills` – `backend-review`, `frontend-review`

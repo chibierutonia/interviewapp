@@ -71,6 +71,32 @@ describe('BookingPageComponent', () => {
     expect(element().querySelector('[role="alert"]')?.textContent).toContain('Rental 7 not found.');
   });
 
+  it('offers to try again when loading fails, and loads the rental on retry', async () => {
+    await create('7', throwError(() => new HttpErrorResponse({ status: 0 })));
+    const retry = () => Array.from(element().querySelectorAll('button')).find(b => b.textContent?.includes('Try again'));
+    expect(retry()).toBeDefined();
+
+    service.getById.and.returnValue(of(rental()));
+    retry()!.click();
+    fixture.detectChanges();
+
+    expect(service.getById).toHaveBeenCalledTimes(2);
+    expect(element().querySelector('[role="alert"]')).toBeNull();
+    expect(element().querySelector('form.booking-form')).not.toBeNull();
+  });
+
+  it('does not offer to retry a malformed booking link', async () => {
+    await create('abc');
+
+    expect(element().querySelector('button')).toBeNull();
+  });
+
+  it('announces that the hold has expired', async () => {
+    await create('7', of(rental({ holdSecondsRemaining: 0 })));
+
+    expect(element().querySelector('[role="alert"]')?.textContent).toContain('has expired');
+  });
+
   it('shows the expired state once the hold has run out', async () => {
     await create('7', of(rental({ holdSecondsRemaining: 0 })));
 
@@ -91,6 +117,14 @@ describe('BookingPageComponent', () => {
     expect(text()).toContain('Please choose a payment type.');
     expect(element().querySelector('#phone')!.getAttribute('aria-invalid')).toBe('true');
     expect(element().querySelector('#phone')!.getAttribute('aria-describedby')).toContain('phone-error');
+  });
+
+  it('moves focus to the first invalid field when submitting an invalid form', async () => {
+    await create();
+    element().querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(element().querySelector('#name'));
   });
 
   it('books with the entered details and shows the confirmation', async () => {
@@ -175,12 +209,15 @@ describe('BookingPageComponent', () => {
 
     component.onRequestCancelBooking();
     fixture.detectChanges();
-    expect(element().querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(element().querySelector('[aria-labelledby="confirm-cancel-text"]')).not.toBeNull();
     expect(service.cancel).not.toHaveBeenCalled();
+
+    expect(document.activeElement?.textContent).toContain('Keep booking');
 
     component.onKeepBooking();
     fixture.detectChanges();
-    expect(element().querySelector('[role="alertdialog"]')).toBeNull();
+    expect(element().querySelector('[aria-labelledby="confirm-cancel-text"]')).toBeNull();
+    expect(document.activeElement?.textContent).toContain('Cancel booking');
 
     component.onRequestCancelBooking();
     component.onConfirmCancelBooking();
