@@ -1,8 +1,8 @@
 @let period = criteria().period;
 <p class="summary">
   {{ cars().length }} {{ cars().length === 1 ? 'car' : 'cars' }} ({{ typeFilterLabel() }}) available from
-  <strong>{{ period.start | date: 'EEE d MMM y, HH:mm' }}</strong> to
-  <strong>{{ period.end | date: 'EEE d MMM y, HH:mm' }}</strong>
+  <strong>{{ period.start | date: 'HH:mm, EEE d MMM y' }}</strong> to
+  <strong>{{ period.end | date: 'HH:mm EEE d MMM y' }}</strong>
   ({{ period.days }} {{ period.days === 1 ? 'day' : 'days' }}).
   @if (cars().length > 0) {
     Choose a car to reserve it.

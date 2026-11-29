@@ -32,7 +32,7 @@ import { Rental } from '../../models/rental.model';
       <p class="subtitle">Choose when you want to pick up the car, for how long, and which type you need.</p>
 
       <app-car-search-form [searching]="loading()" [initialCriteria]="searchState.lastCriteria()"
-                           (search)="onSearch($event)" />
+                           (search)="onSearch($event)"/>
 
       <section class="results-section" aria-live="polite" [attr.aria-busy]="loading()">
         @if (loading()) {
@@ -45,7 +45,7 @@ import { Rental } from '../../models/rental.model';
             <p class="status error" role="alert">{{ reserveError() }}</p>
           }
           <app-car-results [criteria]="criteria" [cars]="cars()" [reservingCarId]="reservingCarId()"
-                           (carSelected)="onCarSelected($event)" />
+                           (carSelected)="onCarSelected($event)"/>
         }
       </section>
 
@@ -55,9 +55,9 @@ import { Rental } from '../../models/rental.model';
           <p class="status">Loading reservations and bookings…</p>
         } @else if (rentalsError()) {
           <p class="status error" role="alert">{{ rentalsError() }}</p>
-          <button type="button" class="button secondary" (click)="loadRentals()">Try again</button>
+          <button type="button" class="button secondary" (click)="loadCurrentBookings()">Try again</button>
         } @else {
-          <app-rental-list [rentals]="rentals()" />
+          <app-rental-list [rentals]="rentals()"/>
         }
       </section>
     </div>
@@ -124,7 +124,7 @@ export class MainPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadRentals();
+    this.loadCurrentBookings();
 
     // Returning to the page (e.g. from the booking page): repeat the last search
     // so the results reflect current availability.
@@ -135,7 +135,7 @@ export class MainPageComponent implements OnInit {
   }
 
   /** Loads the current reservations and bookings (reloaded each time the page opens). */
-  loadRentals(): void {
+  loadCurrentBookings(): void {
     this.rentalsLoading.set(true);
     this.rentalsError.set(null);
     this.rentalService.getActive().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

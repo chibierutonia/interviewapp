@@ -27,9 +27,9 @@
         </div>
         <dl>
           <dt>Pick-up</dt>
-          <dd>{{ rental.start | date: 'EEE d MMM y, HH:mm' }}</dd>
+          <dd>{{ rental.start | date: 'HH:mm, EEE d MMM y' }}</dd>
           <dt>Return</dt>
-          <dd>{{ rental.end | date: 'EEE d MMM y, HH:mm' }}</dd>
+          <dd>{{ rental.end | date: 'HH:mm, EEE d MMM y' }}</dd>
           <dt>Duration</dt>
           <dd>{{ rental.days }} {{ rental.days === 1 ? 'day' : 'days' }}</dd>
         </dl>
@@ -48,7 +48,7 @@
         } @else {
           <p class="cancelled">
             Booking <strong>#{{ rental.id }}</strong> was cancelled on
-            {{ rental.cancelledAt | date: 'EEE d MMM y, HH:mm' }}. The car is available to others again.
+            {{ rental.cancelledAt | date: 'HH:mm, EEE d MMM y' }}. The car is available to others again.
           </p>
         }
         <dl>

@@ -55,7 +55,7 @@ describe('MainPageComponent', () => {
 
   it('lists current reservations and bookings', async () => {
     rentals.getActive.and.returnValue(of([rental({ id: 5 }), rental({ id: 6 })]));
-    component.loadRentals();
+    component.loadCurrentBookings();
     await settle();
 
     expect(element().querySelectorAll('app-rental-list a.rental-card').length).toBe(2);
@@ -63,7 +63,7 @@ describe('MainPageComponent', () => {
 
   it('shows an error with a retry button when the rentals cannot be loaded', async () => {
     rentals.getActive.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
-    component.loadRentals();
+    component.loadCurrentBookings();
     await settle();
     expect(element().querySelector('.rentals-section [role="alert"]')?.textContent).toContain('Could not reach the server');
 
